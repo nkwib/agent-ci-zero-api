@@ -1,5 +1,5 @@
 import { wrapLanguageModel } from 'ai';
-import type { LanguageModel, LanguageModelMiddleware } from 'ai';
+import type { LanguageModel } from 'ai';
 import { cassetteMiddleware } from '@nkwib/tapedeck';
 import type { CassetteMode } from '@nkwib/tapedeck';
 
@@ -20,15 +20,10 @@ export function cassetteModel(model: WrappableModel): LanguageModel {
   const mode = (process.env.CASSETTE_MODE as CassetteMode | undefined) ?? 'replay';
   return wrapLanguageModel({
     model,
-    // tapedeck types its middleware against model spec v3; ai@7 accepts v3
-    // middleware at runtime (LanguageModelMiddleware relaxes the spec version),
-    // so a single cast bridges the declared types.
     middleware: cassetteMiddleware({
       mode,
       cassetteDir: CASSETTE_DIR,
-      // tapedeck also records response headers. These identify the account
-      // or the request, have no replay value, and would otherwise be
-      // committed with the cassette. Redacted at record time.
+      // Also redact identifiers if they appear outside response headers.
       redact: [
         'anthropic-organization-id',
         'anthropic-workspace-id',
@@ -37,6 +32,6 @@ export function cassetteModel(model: WrappableModel): LanguageModel {
         'cf-ray',
         'traceresponse',
       ],
-    }) as unknown as LanguageModelMiddleware,
+    }),
   });
 }
